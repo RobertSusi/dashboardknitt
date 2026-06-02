@@ -140,7 +140,7 @@
                         <div>
                             <p class="text-xs font-semibold text-stone-500 uppercase tracking-wider">Pendapatan Bulan
                                 Ini</p>
-                            <p class="text-2xl font-bold mt-1" id="kpi-revenue">Rp 4.250.000</p>
+                            <p class="text-2xl font-bold mt-1" id="kpi-revenue">Rp 0</p>
                         </div>
                     </div>
                     <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm flex items-center gap-4">
@@ -426,10 +426,16 @@
                                 class="w-full px-3 py-2 rounded-xl border border-stone-200 text-xs focus:outline-none focus:ring-1 focus:ring-amber-500">
                         </div>
 
-                        <button onclick="window.print()"
-                            class="w-full py-3 bg-stone-900 text-amber-400 hover:bg-stone-800 rounded-xl font-bold transition flex items-center justify-center gap-2 mt-4 shadow-sm">
-                            <i data-lucide="printer" class="w-5 h-5"></i> Cetak / Unduh PDF
-                        </button>
+                        <div class="grid grid-cols-2 gap-4 mt-4">
+                            <button onclick="saveInvoice()"
+                                class="py-3 bg-amber-600 hover:bg-amber-500 text-white rounded-xl font-bold transition flex items-center justify-center gap-2 shadow-sm">
+                                <i data-lucide="save" class="w-4 h-4"></i> Simpan Invoice
+                            </button>
+                            <button onclick="window.print()"
+                                class="py-3 bg-stone-900 text-amber-400 hover:bg-stone-800 rounded-xl font-bold transition flex items-center justify-center gap-2 shadow-sm">
+                                <i data-lucide="printer" class="w-4 h-4"></i> Cetak PDF
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Live Preview Panel (Paper Simulation) -->
@@ -531,6 +537,29 @@
                     </div>
 
                 </div>
+
+                <!-- Daftar Invoice Tersimpan -->
+                <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm mt-8 no-print">
+                    <h3 class="font-bold text-stone-800 mb-4 flex items-center gap-2">
+                        <i data-lucide="file-check" class="w-5 h-5 text-amber-600"></i> Daftar Invoice Tersimpan
+                    </h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-stone-200 text-stone-500 text-sm">
+                                    <th class="py-3 px-4 font-semibold">No. Invoice</th>
+                                    <th class="py-3 px-4 font-semibold">Tanggal</th>
+                                    <th class="py-3 px-4 font-semibold">Pelanggan</th>
+                                    <th class="py-3 px-4 font-semibold text-amber-700">Total Tagihan</th>
+                                    <th class="py-3 px-4 font-semibold text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="saved-invoices-body" class="divide-y divide-stone-100 text-sm">
+                                <!-- Loaded dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </section>
 
 
@@ -558,6 +587,7 @@
                                         class="border-b border-stone-100 text-stone-400 uppercase tracking-wider font-semibold">
                                         <th class="py-3 px-2">Nama Pemesan</th>
                                         <th class="py-3 px-2">Produk</th>
+                                        <th class="py-3 px-2">Harga</th>
                                         <th class="py-3 px-2">Status</th>
                                         <th class="py-3 px-2 text-right">Aksi</th>
                                     </tr>
@@ -608,6 +638,28 @@
     </main>
 
     <!-- ================= DYNAMIC MODALS ================= -->
+    <!-- Confirmation Modal (Kustom tanpa window.confirm) -->
+    <div id="modal-confirm"
+        class="fixed inset-0 bg-stone-900/50 backdrop-blur-sm flex items-center justify-center hidden z-[100] no-print">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4 mx-4">
+            <div class="flex items-center gap-3 text-red-600">
+                <div class="p-2 bg-red-50 rounded-xl">
+                    <i data-lucide="alert-triangle" class="w-6 h-6 text-red-600"></i>
+                </div>
+                <h3 class="font-bold text-lg text-stone-900" id="confirm-title">Konfirmasi Hapus</h3>
+            </div>
+            <p class="text-sm text-stone-600 leading-relaxed" id="confirm-description">Apakah Anda yakin ingin menghapus
+                data ini? Tindakan ini bersifat permanen.</p>
+            <div class="flex gap-2 justify-end pt-2">
+                <button id="btn-confirm-cancel" onclick="closeConfirmModal()"
+                    class="px-4 py-2 text-sm text-stone-500 hover:bg-stone-100 rounded-xl font-semibold transition">Batal</button>
+                <button id="btn-confirm-yes"
+                    class="px-4 py-2 text-sm bg-red-600 text-white hover:bg-red-500 rounded-xl font-bold transition">Ya,
+                    Hapus</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Order Modal -->
     <div id="modal-order"
         class="fixed inset-0 bg-stone-900/50 backdrop-blur-sm flex items-center justify-center hidden z-50">
@@ -617,6 +669,8 @@
                 <input type="text" id="modal-order-client" placeholder="Nama Pelanggan"
                     class="w-full px-4 py-2 rounded-xl border border-stone-200 text-sm">
                 <input type="text" id="modal-order-product" placeholder="Nama Produk Rajut"
+                    class="w-full px-4 py-2 rounded-xl border border-stone-200 text-sm">
+                <input type="number" id="modal-order-price" placeholder="Nilai Pesanan / Harga Jual (Rp)"
                     class="w-full px-4 py-2 rounded-xl border border-stone-200 text-sm">
                 <select id="modal-order-status" class="w-full px-4 py-2 rounded-xl border border-stone-200 text-sm">
                     <option value="Antrean">Antrean (PO)</option>
@@ -675,9 +729,10 @@
                 { id: 2, name: "Syal Rajut Wool Tebal", hpp: 80000, margin: 40, price: 133300 }
             ],
             orders: [
-                { id: 1, client: "Ibu Rahma", product: "Blanket Rajut Bayi (Biru)", status: "Proses" },
-                { id: 2, client: "Adit Nugroho", product: "Gantungan Kunci Custom (2 Pcs)", status: "Antrean" },
-                { id: 3, client: "Siti Sarah", product: "Cardigan Rajut Oversize", status: "Selesai" }
+                { id: 1, client: "Ibu Rahma", product: "Blanket Rajut Bayi (Biru)", status: "Proses", price: 350000 },
+                { id: 2, client: "Adit Nugroho", product: "Gantungan Kunci Custom (2 Pcs)", status: "Antrean", price: 50000 },
+                { id: 3, client: "Siti Sarah", product: "Cardigan Rajut Oversize", status: "Selesai", price: 1250000 },
+                { id: 4, client: "Hana Lestari", product: "Sweater Wool Premium", status: "Selesai", price: 3000000 }
             ],
             inventory: [
                 { id: 1, name: "Benang Acrylic Wool Hitam", stock: 3, unit: "gulung" },
@@ -692,6 +747,14 @@
                 { name: "Amigurumi Kucing Putih", qty: 1, price: 90000 },
                 { name: "Syal Rajut Panjang", qty: 1, price: 135000 }
             ],
+            invoices: [
+                { id: 1, no: "INV/2026/001", date: "2026-01-15", clientName: "Ibu Rahma", items: [{ name: "Blanket Rajut Bayi", qty: 3, price: 400000 }], total: 1200000 },
+                { id: 2, no: "INV/2026/002", date: "2026-02-10", clientName: "Adit Nugroho", items: [{ name: "Syal Rajut Wool", qty: 10, price: 190000 }], total: 1900000 },
+                { id: 3, no: "INV/2026/003", date: "2026-03-05", clientName: "Siti Sarah", items: [{ name: "Cardigan Rajut Oversize", qty: 2, price: 1200000 }], total: 2400000 },
+                { id: 4, no: "INV/2026/004", date: "2026-04-20", clientName: "Hana Lestari", items: [{ name: "Sweater Wool Premium", qty: 1, price: 2100000 }], total: 2100000 },
+                { id: 5, no: "INV/2026/005", date: "2026-05-18", clientName: "Adelia Putri", items: [{ name: "Amigurumi Kucing Putih", qty: 31, price: 100000 }], total: 3100000 },
+                { id: 6, no: "INV/2026/006", date: "2026-06-02", clientName: "Klien Susi", items: [{ name: "Syal Rajut Panjang", qty: 1, price: 90000 }, { name: "Syal Rajut Panjang", qty: 1, price: 135000 }], total: 225000 }
+            ],
             revenueData: [1200000, 1900000, 2400000, 2100000, 3100000, 4250000],
             logoBase64: null,
             shopSettings: {
@@ -704,6 +767,9 @@
 
         // Live runtime State
         let state = {};
+
+        // Callback penampung konfirmasi hapus
+        let onConfirmDeleteCallback = null;
 
         // Save live state to localStorage
         function saveToStorage() {
@@ -777,22 +843,81 @@
             document.getElementById('page-subtitle').innerText = titleMap[tabId][1];
 
             if (tabId === 'home') {
+                renderOrders();
                 renderChart();
+                renderInventory();
             }
         }
 
+        // --- CUSTOM MODAL CONFIRM SYSTEM ---
+        function showConfirmModal(title, description, onConfirmCallback) {
+            document.getElementById('confirm-title').innerText = title;
+            document.getElementById('confirm-description').innerText = description;
+
+            const confirmModal = document.getElementById('modal-confirm');
+            confirmModal.classList.remove('hidden');
+
+            onConfirmDeleteCallback = onConfirmCallback;
+
+            // Re-render Lucide icons inside modal
+            lucide.createIcons();
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('modal-confirm').classList.add('hidden');
+            onConfirmDeleteCallback = null;
+        }
+
+        // Bind Confirm Event
+        document.getElementById('btn-confirm-yes').onclick = function () {
+            if (typeof onConfirmDeleteCallback === 'function') {
+                onConfirmDeleteCallback();
+            }
+            closeConfirmModal();
+        };
+
         // --- CHART JS INITIALIZATION ---
+        function getTrailing6Months() {
+            const months = [];
+            const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            const d = new Date();
+            for (let i = 5; i >= 0; i--) {
+                const tempDate = new Date(d.getFullYear(), d.getMonth() - i, 1);
+                months.push({
+                    name: monthNames[tempDate.getMonth()],
+                    year: tempDate.getFullYear(),
+                    monthIndex: tempDate.getMonth()
+                });
+            }
+            return months;
+        }
+
+        function getRevenueForMonthAndYear(monthIndex, year) {
+            if (!state.invoices) return 0;
+            return state.invoices
+                .filter(inv => {
+                    const invDate = new Date(inv.date);
+                    return invDate.getMonth() === monthIndex && invDate.getFullYear() === year;
+                })
+                .reduce((sum, inv) => sum + (inv.total || 0), 0);
+        }
+
         let revChart = null;
         function renderChart() {
             const ctx = document.getElementById('revenueChart').getContext('2d');
             if (revChart) { revChart.destroy(); }
+
+            const trailingMonths = getTrailing6Months();
+            const chartLabels = trailingMonths.map(m => `${m.name} ${m.year}`);
+            const chartData = trailingMonths.map(m => getRevenueForMonthAndYear(m.monthIndex, m.year));
+
             revChart = new Chart(ctx, {
                 type: 'line',
                 data: {
-                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun'],
+                    labels: chartLabels,
                     datasets: [{
                         label: 'Pendapatan Bersih (Rp)',
-                        data: state.revenueData,
+                        data: chartData,
                         borderColor: '#d97706', // amber-600
                         backgroundColor: 'rgba(217, 119, 6, 0.1)',
                         borderWidth: 3,
@@ -1018,6 +1143,129 @@
         }
 
         // --- PO & INVENTORY LOGIC ---
+        function calculateRevenue() {
+            const d = new Date();
+            const currentMonth = d.getMonth();
+            const currentYear = d.getFullYear();
+
+            if (!state.invoices) {
+                state.invoices = [];
+            }
+
+            const totalRevenue = state.invoices
+                .filter(inv => {
+                    const invDate = new Date(inv.date);
+                    return invDate.getMonth() === currentMonth && invDate.getFullYear() === currentYear;
+                })
+                .reduce((sum, inv) => sum + (inv.total || 0), 0);
+
+            // Perbarui teks KPI Card
+            document.getElementById('kpi-revenue').innerText = 'Rp ' + totalRevenue.toLocaleString('id-ID');
+        }
+
+        function saveInvoice() {
+            const no = document.getElementById('invoice-no').value;
+            const date = document.getElementById('invoice-date').value;
+            const clientName = document.getElementById('invoice-client-name').value || "Pelanggan Umum";
+
+            if (!no || !date) {
+                showToast("Nomor Invoice dan Tanggal wajib diisi!", "error");
+                return;
+            }
+
+            const subtotal = state.invoiceItems.reduce((acc, curr) => acc + (curr.qty * curr.price), 0);
+
+            if (!state.invoices) {
+                state.invoices = [];
+            }
+
+            const existingIndex = state.invoices.findIndex(inv => inv.no === no);
+            const invoiceData = {
+                id: existingIndex >= 0 ? state.invoices[existingIndex].id : Date.now(),
+                no,
+                date,
+                clientName,
+                items: JSON.parse(JSON.stringify(state.invoiceItems)),
+                total: subtotal
+            };
+
+            if (existingIndex >= 0) {
+                state.invoices[existingIndex] = invoiceData;
+                showToast(`Invoice "${no}" berhasil diperbarui!`, "success");
+            } else {
+                state.invoices.push(invoiceData);
+                showToast(`Invoice "${no}" berhasil disimpan!`, "success");
+            }
+
+            saveToStorage();
+            renderSavedInvoices();
+            calculateRevenue();
+            if (!document.getElementById('tab-home').classList.contains('hidden')) {
+                renderChart();
+            }
+        }
+
+        function loadInvoiceToEditor(id) {
+            const inv = state.invoices.find(i => i.id === id);
+            if (!inv) return;
+
+            document.getElementById('invoice-no').value = inv.no;
+            document.getElementById('invoice-date').value = inv.date;
+            document.getElementById('invoice-client-name').value = inv.clientName;
+
+            state.invoiceItems = JSON.parse(JSON.stringify(inv.items));
+            saveToStorage();
+
+            renderInvoiceItemsInputs();
+            updateInvoicePreview();
+            showToast(`Invoice "${inv.no}" berhasil dimuat ke editor!`, "success");
+        }
+
+        function promptDeleteInvoice(id) {
+            const inv = state.invoices.find(i => i.id === id);
+            if (!inv) return;
+
+            showConfirmModal(
+                "Hapus Invoice",
+                `Apakah Anda yakin ingin menghapus Invoice "${inv.no}" secara permanen? Data pendapatan bulanan Anda akan ikut terpengaruh.`,
+                function () {
+                    state.invoices = state.invoices.filter(i => i.id !== id);
+                    saveToStorage();
+                    renderSavedInvoices();
+                    calculateRevenue();
+                    if (!document.getElementById('tab-home').classList.contains('hidden')) {
+                        renderChart();
+                    }
+                    showToast(`Invoice "${inv.no}" berhasil dihapus.`, "success");
+                }
+            );
+        }
+
+        function renderSavedInvoices() {
+            const body = document.getElementById('saved-invoices-body');
+            if (!body) return;
+            if (!state.invoices) {
+                state.invoices = [];
+            }
+            body.innerHTML = state.invoices.map(inv => `
+                <tr class="hover:bg-stone-50 transition border-b border-stone-100">
+                    <td class="py-3 px-4 font-bold text-stone-800">${inv.no}</td>
+                    <td class="py-3 px-4 text-stone-600">${new Date(inv.date).toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' })}</td>
+                    <td class="py-3 px-4">${inv.clientName}</td>
+                    <td class="py-3 px-4 font-semibold text-amber-700">Rp ${inv.total.toLocaleString('id-ID')}</td>
+                    <td class="py-3 px-4 text-right">
+                        <div class="flex items-center justify-end gap-2">
+                            <button onclick="loadInvoiceToEditor(${inv.id})" class="text-amber-600 hover:underline text-xs font-bold">Muat</button>
+                            <button onclick="promptDeleteInvoice(${inv.id})" class="p-1 text-red-500 hover:bg-red-50 hover:text-red-700 rounded transition" title="Hapus Invoice">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+            lucide.createIcons();
+        }
+
         function renderOrders() {
             const body = document.getElementById('orders-table-body');
             body.innerHTML = state.orders.map(o => {
@@ -1030,18 +1278,50 @@
                     <tr class="hover:bg-stone-50 transition border-b border-stone-100">
                         <td class="py-3 px-2 font-bold">${o.client}</td>
                         <td class="py-3 px-2 text-stone-600">${o.product}</td>
+                        <td class="py-3 px-2 font-semibold">Rp ${(o.price || 0).toLocaleString('id-ID')}</td>
                         <td class="py-3 px-2">
                             <span class="px-2 py-0.5 rounded-full font-semibold text-[10px] ${statusColor}">${o.status}</span>
                         </td>
                         <td class="py-3 px-2 text-right">
-                            <button onclick="toggleOrderStatus(${o.id})" class="text-amber-600 hover:underline text-[10px] font-bold">Ubah Status</button>
+                            <div class="flex items-center justify-end gap-2">
+                                <button onclick="toggleOrderStatus(${o.id})" class="text-amber-600 hover:underline text-[10px] font-bold">Status</button>
+                                <button onclick="promptDeleteOrder(${o.id})" class="p-1 text-red-500 hover:bg-red-50 hover:text-red-700 rounded transition" title="Hapus Pesanan">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
                         </td>
                     </tr>
                 `;
             }).join('');
 
+            // Re-render icons on the newly created buttons
+            lucide.createIcons();
+
             const activeCount = state.orders.filter(o => o.status !== 'Selesai').length;
             document.getElementById('kpi-orders-count').innerText = `${activeCount} Pesanan`;
+
+            // Hitung ulang pendapatan secara dinamis
+            calculateRevenue();
+        }
+
+        function promptDeleteOrder(id) {
+            const order = state.orders.find(o => o.id === id);
+            if (!order) return;
+
+            showConfirmModal(
+                "Hapus Pesanan PO",
+                `Apakah Anda yakin ingin menghapus pesanan rajut atas nama "${order.client}" untuk produk "${order.product}"?`,
+                function () {
+                    state.orders = state.orders.filter(o => o.id !== id);
+                    saveToStorage();
+                    renderOrders();
+                    // Jika berada di tab home, grafik juga perlu digambar ulang karena pendapatan berubah
+                    if (!document.getElementById('tab-home').classList.contains('hidden')) {
+                        renderChart();
+                    }
+                    showToast("Pesanan PO berhasil dihapus permanen.", "success");
+                }
+            );
         }
 
         function toggleOrderStatus(id) {
@@ -1051,6 +1331,10 @@
             else o.status = 'Antrean';
             saveToStorage();
             renderOrders();
+            // Perbarui grafik jika perubahan status mengubah total pendapatan bulan ini
+            if (!document.getElementById('tab-home').classList.contains('hidden')) {
+                renderChart();
+            }
             showToast(`Status pesanan ${o.client} diperbarui ke "${o.status}".`, "success");
         }
 
@@ -1060,14 +1344,16 @@
         function submitOrder() {
             const client = document.getElementById('modal-order-client').value;
             const product = document.getElementById('modal-order-product').value;
+            const price = parseFloat(document.getElementById('modal-order-price').value) || 0;
             const status = document.getElementById('modal-order-status').value;
             if (client && product) {
-                state.orders.push({ id: Date.now(), client, product, status });
+                state.orders.push({ id: Date.now(), client, product, price, status });
                 saveToStorage();
                 renderOrders();
                 closeOrderModal();
                 document.getElementById('modal-order-client').value = "";
                 document.getElementById('modal-order-product').value = "";
+                document.getElementById('modal-order-price').value = "";
                 showToast("Pesanan PO baru berhasil didaftarkan!", "success");
             }
         }
@@ -1084,13 +1370,21 @@
                         <td class="py-3 px-2 font-semibold ${isLow ? 'text-red-600' : 'text-stone-800'}">${inv.name}</td>
                         <td class="py-3 px-2 text-center font-bold">${inv.stock}</td>
                         <td class="py-3 px-2 text-stone-500">${inv.unit}</td>
-                        <td class="py-3 px-2 text-right flex gap-1 justify-end">
-                            <button onclick="adjustStock(${inv.id}, 1)" class="bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold px-2 py-1 rounded">+</button>
-                            <button onclick="adjustStock(${inv.id}, -1)" class="bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold px-2.5 py-1 rounded">-</button>
+                        <td class="py-3 px-2 text-right">
+                            <div class="flex gap-1 justify-end items-center">
+                                <button onclick="adjustStock(${inv.id}, 1)" class="bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold px-2 py-1 rounded transition text-xs">+</button>
+                                <button onclick="adjustStock(${inv.id}, -1)" class="bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold px-2.5 py-1 rounded transition text-xs">-</button>
+                                <button onclick="promptDeleteInventory(${inv.id})" class="p-1 text-red-500 hover:bg-red-50 hover:text-red-700 rounded transition ml-1" title="Hapus Bahan">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
                         </td>
                     </tr>
                 `;
             }).join('');
+
+            // Re-render icons on the newly created buttons
+            lucide.createIcons();
 
             document.getElementById('kpi-low-stock').innerText = `${lowStockCount} Item`;
             const lowStockEl = document.getElementById('kpi-low-stock');
@@ -1099,6 +1393,22 @@
             } else {
                 lowStockEl.className = "text-2xl font-bold mt-1 text-stone-800";
             }
+        }
+
+        function promptDeleteInventory(id) {
+            const item = state.inventory.find(inv => inv.id === id);
+            if (!item) return;
+
+            showConfirmModal(
+                "Hapus Bahan Baku",
+                `Apakah Anda yakin ingin menghapus bahan baku "${item.name}" dari daftar stok gudang?`,
+                function () {
+                    state.inventory = state.inventory.filter(inv => inv.id !== id);
+                    saveToStorage();
+                    renderInventory();
+                    showToast(`Bahan baku "${item.name}" telah dihapus.`, "success");
+                }
+            );
         }
 
         function adjustStock(id, amount) {
@@ -1156,6 +1466,7 @@
             calculateHPP();
             renderSavedRecipes();
             renderInvoiceItemsInputs();
+            renderSavedInvoices();
             updateInvoicePreview();
             renderOrders();
             renderInventory();
