@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CraftyFlow - Dashboard UMKM Knitting & Handcraft</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons for beautiful modern icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js for analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        /* Custom print styling for Invoice */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+
+            #invoice-print-area,
+            #invoice-print-area * {
+                visibility: visible;
+            }
+
+            #invoice-print-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none !important;
+                margin: 0 !important;
+                padding: 1.5cm !important;
+                background: white !important;
+                color: black !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-stone-50 text-stone-800 min-h-screen flex flex-col md:flex-row">
+
+    <!-- SIDEBAR -->
+    <aside
+        class="w-full md:w-64 bg-stone-900 text-stone-100 flex-shrink-0 flex flex-col justify-between border-r border-stone-800 no-print">
+        <div class="p-6">
+            <div class="flex items-center gap-3 mb-8">
+                <div class="bg-amber-600 text-white p-2 rounded-xl">
+                    <i data-lucide="scissors" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-none">CraftyFlow</h1>
+                    <span class="text-xs text-stone-400">Knitting & Handcraft</span>
+                </div>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="space-y-1">
+                <button onclick="switchTab('home')" id="btn-home"
+                    class="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition bg-amber-600 text-white">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard Utama
+                </button>
+                <button onclick="switchTab('hpp')" id="btn-hpp"
+                    class="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition text-stone-400 hover:bg-stone-800 hover:text-white">
+                    <i data-lucide="calculator" class="w-4 h-4"></i> Kalkulator HPP
+                </button>
+                <button onclick="switchTab('invoice')" id="btn-invoice"
+                    class="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition text-stone-400 hover:bg-stone-800 hover:text-white">
+                    <i data-lucide="file-text" class="w-4 h-4"></i> Pembuat Invoice
+                </button>
+                <button onclick="switchTab('inventory-orders')" id="btn-inventory-orders"
+                    class="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition text-stone-400 hover:bg-stone-800 hover:text-white">
+                    <i data-lucide="package" class="w-4 h-4"></i> Stok & Pesanan PO
+                </button>
+            </nav>
+        </div>
+
+        <!-- Footer Sidebar -->
+        <div class="p-6 border-t border-stone-800">
+            <div class="flex items-center gap-3">
+                <div
+                    class="w-8 h-8 rounded-full bg-stone-700 flex items-center justify-center text-sm font-bold text-amber-500">
+                    UM
+                </div>
+                <div>
+                    <p class="text-sm font-semibold">UMKM Rajut Indah</p>
+                    <p class="text-xs text-stone-500">Owner Mode</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-1 flex flex-col min-w-0 overflow-y-auto">
+
+        <!-- Header -->
+        <header
+            class="bg-white border-b border-stone-200 px-8 py-4 flex flex-col sm:flex-row justify-between sm:items-center gap-4 no-print">
+            <div>
+                <h2 id="page-title" class="text-xl font-bold text-stone-900">Dashboard Utama</h2>
+                <p id="page-subtitle" class="text-xs text-stone-500">Ringkasan performa bisnis kerajinan tangan Anda
+                    hari ini.</p>
+            </div>
+            <div class="flex items-center gap-3 text-sm text-stone-600">
+                <span id="current-date" class="bg-stone-100 px-3 py-1.5 rounded-full font-medium"></span>
+            </div>
+        </header>
+
+        <!-- Dynamic Content Pages -->
+        <div class="p-8 max-w-7xl w-full mx-auto flex-1">
+
+            <!-- ================= TAB: HOME ================= -->
+            <section id="tab-home" class="space-y-8">
+                <!-- KPI Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm flex items-center gap-4">
+                        <div class="p-4 bg-amber-50 rounded-xl text-amber-600">
+                            <i data-lucide="shopping-bag" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-stone-500 uppercase tracking-wider">Pesanan Aktif (PO)
+                            </p>
+                            <p class="text-2xl font-bold mt-1" id="kpi-orders-count">3 Pesanan</p>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm flex items-center gap-4">
+                        <div class="p-4 bg-emerald-50 rounded-xl text-emerald-600">
+                            <i data-lucide="trending-up" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-stone-500 uppercase tracking-wider">Pendapatan Bulan
+                                Ini</p>
+                            <p class="text-2xl font-bold mt-1" id="kpi-revenue">Rp 4.250.000</p>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm flex items-center gap-4">
+                        <div class="p-4 bg-red-50 rounded-xl text-red-600">
+                            <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-stone-500 uppercase tracking-wider">Bahan Baku Menipis
+                            </p>
+                            <p class="text-2xl font-bold mt-1 text-red-600" id="kpi-low-stock">2 Item</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chart & Activity -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Revenue Analytics Chart -->
+                    <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm lg:col-span-2">
+                        <h3 class="font-bold text-stone-800 mb-4">Grafik Penjualan 6 Bulan Terakhir</h3>
+                        <div class="h-64">
+                            <canvas id="revenueChart"></canvas>
+                        </div>
+                    </div>
+                    <!-- Quick Actions & Status -->
+                    <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm space-y-4">
+                        <h3 class="font-bold text-stone-800">Aksi Pintas</h3>
+                        <div class="space-y-2">
+                            <button onclick="switchTab('hpp')"
+                                class="w-full py-3 px-4 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold text-sm rounded-xl transition flex items-center justify-between">
+                                Hitung HPP Baru <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="switchTab('invoice')"
+                                class="w-full py-3 px-4 bg-stone-100 hover:bg-stone-200 text-stone-800 font-semibold text-sm rounded-xl transition flex items-center justify-between">
+                                Buat Invoice Instan <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        <div class="pt-4 border-t border-stone-100">
+                            <h4 class="text-xs font-bold text-stone-400 uppercase tracking-wider mb-2">Tips Rajutan
+                                Bulan Ini</h4>
+                            <p class="text-xs text-stone-600 leading-relaxed">Jangan lupa hitung penyusutan sisa benang
+                                rajutan sebanyak 5% sebagai overhead dalam perhitungan HPP produk berukuran besar.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- ================= TAB: KALKULATOR HPP ================= -->
+            <section id="tab-hpp" class="hidden space-y-8">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+                    <!-- Calculator Panel -->
+                    <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm lg:col-span-2 space-y-6">
+                        <div class="flex justify-between items-center border-b border-stone-100 pb-4">
+                            <h3 class="font-bold text-stone-900 text-lg">Kalkulator Biaya Produksi</h3>
+                            <span class="text-xs text-stone-400 italic">Rumus: HPP = Bahan + Tenaga Kerja +
+                                Overhead</span>
+                        </div>
+
+                        <!-- Product Name -->
+                        <div>
+                            <label class="block text-sm font-semibold text-stone-700 mb-2">Nama Produk Kerajinan</label>
+                            <input type="text" id="hpp-product-name" placeholder="Contoh: Sweater Rajut Wool Premium"
+                                class="w-full px-4 py-2.5 rounded-xl border border-stone-200 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        </div>
+
+                        <!-- Materials Section -->
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <label class="block text-sm font-semibold text-stone-700">1. Penggunaan Bahan
+                                    Baku</label>
+                                <button type="button" onclick="addMaterialRow()"
+                                    class="text-xs bg-amber-50 text-amber-700 hover:bg-amber-100 px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1">
+                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Bahan
+                                </button>
+                            </div>
+                            <div class="space-y-2" id="materials-container">
+                                <!-- Dynamic rows are injected here -->
+                            </div>
+                        </div>
+
+                        <hr class="border-stone-100">
+
+                        <!-- Labor & Overhead Section -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Labor -->
+                            <div class="space-y-4">
+                                <h4 class="text-sm font-semibold text-stone-700">2. Estimasi Tenaga Kerja</h4>
+                                <div>
+                                    <label class="block text-xs text-stone-500 mb-1">Total Waktu Pembuatan (Jam)</label>
+                                    <input type="number" id="hpp-labor-hours" value="5" oninput="calculateHPP()"
+                                        class="w-full px-4 py-2.5 rounded-xl border border-stone-200 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-stone-500 mb-1">Tarif Jasa Anda per Jam
+                                        (Rp)</label>
+                                    <input type="number" id="hpp-labor-rate" value="15000" oninput="calculateHPP()"
+                                        class="w-full px-4 py-2.5 rounded-xl border border-stone-200 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                </div>
+                            </div>
+
+                            <!-- Overhead -->
+                            <div class="space-y-4">
+                                <h4 class="text-sm font-semibold text-stone-700">3. Biaya Overhead & Lainnya</h4>
+                                <div>
+                                    <label class="block text-xs text-stone-500 mb-1">Kemasan / Box (Rp)</label>
+                                    <input type="number" id="hpp-packaging" value="5000" oninput="calculateHPP()"
+                                        class="w-full px-4 py-2.5 rounded-xl border border-stone-200 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-stone-500 mb-1">Listrik, Pola, & Lain-lain
+                                        (Rp)</label>
+                                    <input type="number" id="hpp-other-overhead" value="10000" oninput="calculateHPP()"
+                                        class="w-full px-4 py-2.5 rounded-xl border border-stone-200 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Summary & Markup Panel -->
+                    <div
+                        class="bg-stone-900 text-stone-100 p-6 rounded-2xl shadow-md space-y-6 flex flex-col justify-between">
+                        <div class="space-y-6">
+                            <h3 class="font-bold text-lg border-b border-stone-800 pb-4 text-amber-400">Hasil Kalkulasi
+                            </h3>
+
+                            <div class="space-y-3">
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-stone-400">Total Bahan Baku:</span>
+                                    <span id="summary-materials" class="font-semibold">Rp 0</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-stone-400">Biaya Tenaga Kerja:</span>
+                                    <span id="summary-labor" class="font-semibold">Rp 0</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-stone-400">Total Overhead:</span>
+                                    <span id="summary-overhead" class="font-semibold">Rp 0</span>
+                                </div>
+                                <div class="pt-3 border-t border-stone-800 flex justify-between text-base">
+                                    <span class="font-bold text-white">HPP Produk:</span>
+                                    <span id="summary-hpp" class="font-bold text-amber-500">Rp 0</span>
+                                </div>
+                            </div>
+
+                            <hr class="border-stone-800">
+
+                            <!-- Markup Strategy -->
+                            <div class="space-y-4">
+                                <h4 class="text-sm font-semibold text-white">Target Margin Keuntungan</h4>
+                                <div>
+                                    <label class="block text-xs text-stone-400 mb-1">Margin Profit (%)</label>
+                                    <input type="number" id="hpp-margin-percent" value="40" oninput="calculateHPP()"
+                                        class="w-full bg-stone-800 border border-stone-700 px-4 py-2 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                </div>
+                                <div class="p-4 bg-stone-800/50 rounded-xl space-y-2">
+                                    <div class="flex justify-between text-xs">
+                                        <span class="text-stone-400">Besar Profit:</span>
+                                        <span id="summary-profit-val" class="text-emerald-400 font-semibold">Rp 0</span>
+                                    </div>
+                                    <div class="flex justify-between text-sm pt-2 border-t border-stone-800">
+                                        <span class="font-bold">Harga Jual Ideal:</span>
+                                        <span id="summary-suggested-price" class="font-bold text-white text-lg">Rp
+                                            0</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button onclick="saveHppRecipe()"
+                            class="w-full py-3 px-4 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-xl transition flex items-center justify-center gap-2 mt-4">
+                            <i data-lucide="save" class="w-4 h-4"></i> Simpan Resep Pola
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Saved Recipes Table -->
+                <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm">
+                    <h3 class="font-bold text-stone-800 mb-4 flex items-center gap-2">
+                        <i data-lucide="archive" class="w-5 h-5 text-amber-600"></i> Katalog Pola & HPP Tersimpan
+                    </h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-stone-200 text-stone-500 text-sm">
+                                    <th class="py-3 px-4 font-semibold">Nama Produk</th>
+                                    <th class="py-3 px-4 font-semibold">HPP Pokok</th>
+                                    <th class="py-3 px-4 font-semibold">Margin %</th>
+                                    <th class="py-3 px-4 font-semibold text-emerald-600">Harga Jual Ideal</th>
+                                    <th class="py-3 px-4 font-semibold text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="saved-recipes-body" class="divide-y divide-stone-100 text-sm">
+                                <!-- Saved rows load dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- ================= TAB: PEMBUAT INVOICE ================= -->
+            <section id="tab-invoice" class="hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+
+                    <!-- Editor Panel (Inputs) -->
+                    <div
+                        class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm lg:col-span-5 space-y-6 no-print">
+                        <h3 class="font-bold text-stone-900 text-lg border-b border-stone-100 pb-4">Desain & Data
+                            Invoice</h3>
+
+                        <!-- Logo Upload & Shop Identity -->
+                        <div class="space-y-4">
+                            <h4 class="text-sm font-semibold text-stone-700">Identitas Toko</h4>
+                            <div class="flex items-center gap-4">
+                                <label
+                                    class="w-20 h-20 rounded-xl border-2 border-dashed border-stone-300 hover:border-amber-500 flex flex-col items-center justify-center cursor-pointer transition p-2 text-center text-xs text-stone-400 bg-stone-50"
+                                    id="logo-preview-container">
+                                    <i data-lucide="image-plus" class="w-5 h-5 mb-1 text-stone-400"></i> Unggah Logo
+                                    <input type="file" id="invoice-logo-upload" accept="image/*"
+                                        onchange="loadLogo(event)" class="hidden">
+                                </label>
+                                <div class="flex-1 space-y-2">
+                                    <input type="text" id="invoice-shop-name" value="Rajut Indah Handcraft"
+                                        oninput="updateInvoicePreview()" placeholder="Nama Toko"
+                                        class="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-1 focus:ring-amber-500">
+                                    <input type="text" id="invoice-shop-contact"
+                                        value="WA: 0812-3456-7890 | @rajutindah" oninput="updateInvoicePreview()"
+                                        placeholder="Kontak Sosmed"
+                                        class="w-full px-3 py-2 rounded-xl border border-stone-200 text-xs focus:outline-none focus:ring-1 focus:ring-amber-500">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Invoice Meta -->
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-stone-600 mb-1">No. Invoice</label>
+                                <input type="text" id="invoice-no" value="INV/2026/001" oninput="updateInvoicePreview()"
+                                    class="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-1 focus:ring-amber-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-stone-600 mb-1">Tanggal</label>
+                                <input type="date" id="invoice-date" oninput="updateInvoicePreview()"
+                                    class="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-1 focus:ring-amber-500">
+                            </div>
+                        </div>
+
+                        <!-- Client Details -->
+                        <div class="space-y-3">
+                            <h4 class="text-sm font-semibold text-stone-700">Tujuan Pengiriman / Pelanggan</h4>
+                            <input type="text" id="invoice-client-name" placeholder="Nama Pelanggan"
+                                oninput="updateInvoicePreview()"
+                                class="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-1 focus:ring-amber-500">
+                            <textarea id="invoice-client-addr" placeholder="Alamat Pelanggan"
+                                oninput="updateInvoicePreview()"
+                                class="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-1 focus:ring-amber-500 h-16"></textarea>
+                        </div>
+
+                        <!-- Item Table Editor -->
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-center">
+                                <h4 class="text-sm font-semibold text-stone-700">Rincian Belanja</h4>
+                                <button onclick="addInvoiceItemRow()"
+                                    class="text-xs font-semibold text-amber-700 hover:text-amber-800 flex items-center gap-1">
+                                    <i data-lucide="plus" class="w-3 h-3"></i> Tambah Item
+                                </button>
+                            </div>
+                            <div class="space-y-2 max-h-48 overflow-y-auto pr-1" id="invoice-items-inputs-container">
+                                <!-- Dynamic dynamic inputs live here -->
+                            </div>
+                        </div>
+
+                        <!-- Payment & Policy Details -->
+                        <div class="space-y-3 pt-3 border-t border-stone-100">
+                            <h4 class="text-sm font-semibold text-stone-700">Detail Pembayaran & Retur</h4>
+                            <input type="text" id="invoice-bank-info" value="BCA - 12345678 a.n Amalia Kurnia"
+                                oninput="updateInvoicePreview()" placeholder="Info Rekening Bank"
+                                class="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-1 focus:ring-amber-500">
+                            <input type="text" id="invoice-note"
+                                value="Catatan: Retur hanya berlaku jika menyertakan video unboxing paket dalam 1x24 jam."
+                                oninput="updateInvoicePreview()" placeholder="Kebijakan Retur / Catatan Tambahan"
+                                class="w-full px-3 py-2 rounded-xl border border-stone-200 text-xs focus:outline-none focus:ring-1 focus:ring-amber-500">
+                        </div>
+
+                        <button onclick="window.print()"
+                            class="w-full py-3 bg-stone-900 text-amber-400 hover:bg-stone-800 rounded-xl font-bold transition flex items-center justify-center gap-2 mt-4 shadow-sm">
+                            <i data-lucide="printer" class="w-5 h-5"></i> Cetak / Unduh PDF
+                        </button>
+                    </div>
+
+                    <!-- Live Preview Panel (Paper Simulation) -->
+                    <div class="lg:col-span-7 flex justify-center items-start">
+                        <!-- Simulated Paper Leaf -->
+                        <div id="invoice-print-area"
+                            class="w-full max-w-[21cm] min-h-[29.7cm] bg-white p-12 border border-stone-200 shadow-lg rounded-2xl flex flex-col justify-between relative text-stone-800">
+
+                            <!-- Invoice Header -->
+                            <div class="space-y-6">
+                                <div class="flex justify-between items-start border-b border-stone-200 pb-6">
+                                    <div class="flex items-center gap-4">
+                                        <!-- Interactive Logo Holder -->
+                                        <div id="invoice-preview-logo-wrapper"
+                                            class="w-16 h-16 rounded-xl bg-stone-100 flex items-center justify-center overflow-hidden border border-stone-200">
+                                            <i data-lucide="scissors" class="w-8 h-8 text-stone-300"></i>
+                                        </div>
+                                        <div>
+                                            <h2 id="invoice-preview-shop" class="font-bold text-lg text-stone-900">Rajut
+                                                Indah Handcraft</h2>
+                                            <p id="invoice-preview-contact" class="text-xs text-stone-500">WA:
+                                                0812-3456-7890 | @rajutindah</p>
+                                        </div>
+                                    </div>
+                                    <div class="text-right">
+                                        <h1 class="text-2xl font-black text-amber-700 tracking-wider">INVOICE</h1>
+                                        <p class="text-xs text-stone-400 mt-1">Nomor: <span id="invoice-preview-no"
+                                                class="font-semibold text-stone-800">INV/2026/001</span></p>
+                                        <p class="text-xs text-stone-400">Tanggal: <span id="invoice-preview-date"
+                                                class="font-semibold text-stone-800">--/--/----</span></p>
+                                    </div>
+                                </div>
+
+                                <!-- Invoice Meta & Addresses -->
+                                <div class="grid grid-cols-2 gap-4 text-xs">
+                                    <div class="space-y-1">
+                                        <h4 class="font-bold text-stone-400 uppercase tracking-wide">Ditujukan Kepada:
+                                        </h4>
+                                        <p id="invoice-preview-client-name"
+                                            class="font-semibold text-sm text-stone-900">Klien Umum</p>
+                                        <p id="invoice-preview-client-addr" class="text-stone-600 leading-relaxed">
+                                            Alamat tidak dispesifikasikan</p>
+                                    </div>
+                                    <div class="space-y-1 text-right">
+                                        <h4 class="font-bold text-stone-400 uppercase tracking-wide">Metode Pembayaran:
+                                        </h4>
+                                        <p id="invoice-preview-bank" class="text-stone-700">Transfer Mandiri / BCA</p>
+                                    </div>
+                                </div>
+
+                                <!-- Invoice Table -->
+                                <table class="w-full text-left border-collapse text-xs mt-6">
+                                    <thead>
+                                        <tr class="bg-stone-100 text-stone-700 uppercase font-semibold">
+                                            <th class="py-3 px-4">Nama Item</th>
+                                            <th class="py-3 px-4 text-center">Jumlah</th>
+                                            <th class="py-3 px-4 text-right">Harga Satuan</th>
+                                            <th class="py-3 px-4 text-right">Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="invoice-preview-table-body"
+                                        class="divide-y divide-stone-200 text-stone-700">
+                                        <!-- Dyn lines -->
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Invoice Footer -->
+                            <div class="mt-8 space-y-6 pt-6 border-t border-stone-100">
+                                <!-- Calculation Total summary -->
+                                <div class="flex justify-end">
+                                    <div class="w-full max-w-xs space-y-2 text-xs">
+                                        <div class="flex justify-between">
+                                            <span class="text-stone-500">Subtotal:</span>
+                                            <span id="invoice-preview-subtotal" class="font-semibold text-stone-800">Rp
+                                                0</span>
+                                        </div>
+                                        <div class="flex justify-between text-stone-500">
+                                            <span>Pajak (0%):</span>
+                                            <span>Rp 0</span>
+                                        </div>
+                                        <div class="flex justify-between border-t border-stone-200 pt-2 text-sm">
+                                            <span class="font-bold text-stone-900">Total Tagihan:</span>
+                                            <span id="invoice-preview-grandtotal"
+                                                class="font-bold text-amber-700 text-base">Rp 0</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="space-y-1 text-[10px] text-stone-500 border-t border-stone-100 pt-4">
+                                    <p id="invoice-preview-note" class="italic">Kebijakan retur: Harap tunjukkan video
+                                        unboxing secara utuh tanpa jeda.</p>
+                                    <p class="text-center font-semibold text-stone-400 mt-4 uppercase tracking-wider">
+                                        Terima Kasih Atas Dukungan Anda Pada Produk Handmade Lokal!</p>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+
+            <!-- ================= TAB: PO & INVENTORY ================= -->
+            <section id="tab-inventory-orders" class="hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+                    <!-- Pre-Order (PO) / Order Tracker -->
+                    <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm space-y-6">
+                        <div class="flex justify-between items-center">
+                            <h3 class="font-bold text-stone-900 text-lg flex items-center gap-2">
+                                <i data-lucide="clock" class="text-amber-600 w-5 h-5"></i> Pelacakan Pesanan PO
+                            </h3>
+                            <button onclick="openOrderModal()"
+                                class="text-xs bg-amber-600 text-white font-semibold py-1.5 px-3 rounded-xl hover:bg-amber-500 transition flex items-center gap-1">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Pesanan Baru
+                            </button>
+                        </div>
+
+                        <!-- Orders Table -->
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead>
+                                    <tr
+                                        class="border-b border-stone-100 text-stone-400 uppercase tracking-wider font-semibold">
+                                        <th class="py-3 px-2">Nama Pemesan</th>
+                                        <th class="py-3 px-2">Produk</th>
+                                        <th class="py-3 px-2">Status</th>
+                                        <th class="py-3 px-2 text-right">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="orders-table-body" class="divide-y divide-stone-100">
+                                    <!-- Dynamic order rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Inventory Tracker -->
+                    <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm space-y-6">
+                        <div class="flex justify-between items-center">
+                            <h3 class="font-bold text-stone-900 text-lg flex items-center gap-2">
+                                <i data-lucide="package-check" class="text-emerald-600 w-5 h-5"></i> Stok Bahan Baku
+                                (Inventory)
+                            </h3>
+                            <button onclick="openInventoryModal()"
+                                class="text-xs bg-stone-900 text-white font-semibold py-1.5 px-3 rounded-xl hover:bg-stone-800 transition flex items-center gap-1">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Bahan Baru
+                            </button>
+                        </div>
+
+                        <!-- Inventory Table -->
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead>
+                                    <tr
+                                        class="border-b border-stone-100 text-stone-400 uppercase tracking-wider font-semibold">
+                                        <th class="py-3 px-2">Nama Bahan</th>
+                                        <th class="py-3 px-2 text-center">Sisa Stok</th>
+                                        <th class="py-3 px-2">Satuan</th>
+                                        <th class="py-3 px-2 text-right">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="inventory-table-body" class="divide-y divide-stone-100">
+                                    <!-- Dynamic inventory rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- ================= DYNAMIC MODALS ================= -->
+    <!-- Order Modal -->
+    <div id="modal-order"
+        class="fixed inset-0 bg-stone-900/50 backdrop-blur-sm flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4 mx-4">
+            <h3 class="font-bold text-lg text-stone-900">Tambah Pesanan Baru</h3>
+            <div class="space-y-3">
+                <input type="text" id="modal-order-client" placeholder="Nama Pelanggan"
+                    class="w-full px-4 py-2 rounded-xl border border-stone-200 text-sm">
+                <input type="text" id="modal-order-product" placeholder="Nama Produk Rajut"
+                    class="w-full px-4 py-2 rounded-xl border border-stone-200 text-sm">
+                <select id="modal-order-status" class="w-full px-4 py-2 rounded-xl border border-stone-200 text-sm">
+                    <option value="Antrean">Antrean (PO)</option>
+                    <option value="Proses">Dalam Pengerjaan</option>
+                    <option value="Selesai">Selesai</option>
+                </select>
+            </div>
+            <div class="flex gap-2 justify-end">
+                <button onclick="closeOrderModal()"
+                    class="px-4 py-2 text-sm text-stone-500 hover:bg-stone-100 rounded-xl">Batal</button>
+                <button onclick="submitOrder()"
+                    class="px-4 py-2 text-sm bg-amber-600 text-white hover:bg-amber-500 rounded-xl font-bold">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Inventory Modal -->
+    <div id="modal-inventory"
+        class="fixed inset-0 bg-stone-900/50 backdrop-blur-sm flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4 mx-4">
+            <h3 class="font-bold text-lg text-stone-900">Tambah Stok Bahan Baku</h3>
+            <div class="space-y-3">
+                <input type="text" id="modal-inv-name" placeholder="Nama Bahan (misal: Benang Katun Susu Coklat)"
+                    class="w-full px-4 py-2 rounded-xl border border-stone-200 text-sm">
+                <input type="number" id="modal-inv-stock" placeholder="Jumlah Sisa Stok"
+                    class="w-full px-4 py-2 rounded-xl border border-stone-200 text-sm">
+                <input type="text" id="modal-inv-unit" placeholder="Satuan (misal: gulung, gr, pcs)"
+                    class="w-full px-4 py-2 rounded-xl border border-stone-200 text-sm">
+            </div>
+            <div class="flex gap-2 justify-end">
+                <button onclick="closeInventoryModal()"
+                    class="px-4 py-2 text-sm text-stone-500 hover:bg-stone-100 rounded-xl">Batal</button>
+                <button onclick="submitInventory()"
+                    class="px-4 py-2 text-sm bg-stone-900 text-white hover:bg-stone-800 rounded-xl font-bold">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[9999] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ================= JAVASCRIPT LOGIC ================= -->
+    <script>
+        // Set Today's Date in Indonesian format
+        const today = new Date();
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        document.getElementById('current-date').innerText = today.toLocaleDateString('id-ID', options);
+        document.getElementById('invoice-date').valueAsDate = today;
+
+        const STORAGE_KEY = 'craftyflow_local_storage_v1';
+
+        // Default Backup State (used if localStorage is completely empty)
+        const defaultState = {
+            recipes: [
+                { id: 1, name: "Boneka Amigurumi Kucing", hpp: 45000, margin: 50, price: 90000 },
+                { id: 2, name: "Syal Rajut Wool Tebal", hpp: 80000, margin: 40, price: 133300 }
+            ],
+            orders: [
+                { id: 1, client: "Ibu Rahma", product: "Blanket Rajut Bayi (Biru)", status: "Proses" },
+                { id: 2, client: "Adit Nugroho", product: "Gantungan Kunci Custom (2 Pcs)", status: "Antrean" },
+                { id: 3, client: "Siti Sarah", product: "Cardigan Rajut Oversize", status: "Selesai" }
+            ],
+            inventory: [
+                { id: 1, name: "Benang Acrylic Wool Hitam", stock: 3, unit: "gulung" },
+                { id: 2, name: "Benang Katun Susu Merah", stock: 12, unit: "gulung" },
+                { id: 3, name: "Dacron Pengisi Boneka", stock: 150, unit: "gram" },
+                { id: 4, name: "Kancing Kayu Vintage", stock: 8, unit: "pcs" }
+            ],
+            hppMaterials: [
+                { name: "Benang Rajut Utama", qty: 2, cost: 25000 }
+            ],
+            invoiceItems: [
+                { name: "Amigurumi Kucing Putih", qty: 1, price: 90000 },
+                { name: "Syal Rajut Panjang", qty: 1, price: 135000 }
+            ],
+            revenueData: [1200000, 1900000, 2400000, 2100000, 3100000, 4250000],
+            logoBase64: null,
+            shopSettings: {
+                name: "Rajut Indah Handcraft",
+                contact: "WA: 0812-3456-7890 | @rajutindah",
+                bankInfo: "BCA - 12345678 a.n Amalia Kurnia",
+                note: "Catatan: Retur hanya berlaku jika menyertakan video unboxing paket dalam 1x24 jam."
+            }
+        };
+
+        // Live runtime State
+        let state = {};
+
+        // Save live state to localStorage
+        function saveToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.error("Storage error: Kemungkinan ukuran logo terlalu besar.", e);
+                showToast("Penyimpanan gagal! Pastikan ukuran gambar logo tidak terlalu besar.", "error");
+            }
+        }
+
+        // Load state from localStorage on load
+        function loadFromStorage() {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                try {
+                    state = JSON.parse(raw);
+                } catch (e) {
+                    state = { ...defaultState };
+                }
+            } else {
+                state = { ...defaultState };
+            }
+        }
+
+        // Modern Toast Notification
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `px-4 py-3 rounded-xl shadow-lg text-white font-semibold text-xs transition-all duration-300 transform translate-y-10 opacity-0 pointer-events-auto flex items-center gap-2 ${type === 'success' ? 'bg-emerald-600' : 'bg-red-600'
+                }`;
+            toast.innerHTML = `
+                <i data-lucide="${type === 'success' ? 'check-circle' : 'alert-circle'}" class="w-4 h-4"></i>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            // Animate in
+            setTimeout(() => {
+                toast.classList.remove('translate-y-10', 'opacity-0');
+            }, 10);
+
+            // Auto disappear
+            setTimeout(() => {
+                toast.classList.add('translate-y-10', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Tab Switching Logic
+        function switchTab(tabId) {
+            const tabs = ['home', 'hpp', 'invoice', 'inventory-orders'];
+            tabs.forEach(tab => {
+                document.getElementById(`tab-${tab}`).classList.add('hidden');
+                document.getElementById(`btn-${tab}`).className = "w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition text-stone-400 hover:bg-stone-800 hover:text-white";
+            });
+
+            // Show selected tab
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            document.getElementById(`btn-${tabId}`).className = "w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition bg-amber-600 text-white";
+
+            // Update Header Meta
+            const titleMap = {
+                'home': ['Dashboard Utama', 'Ringkasan performa bisnis kerajinan tangan Anda hari ini.'],
+                'hpp': ['Kalkulator HPP Produk', 'Hitung presisi pengeluaran bahan rajut, jasa, dan target profit.'],
+                'invoice': ['Pembuat Invoice', 'Format faktur instan, kustomisasi logo untuk kemudahan cetak.'],
+                'inventory-orders': ['Stok & Pesanan PO', 'Kendalikan sisa bahan baku benang dan pesanan antrean rajut Anda.']
+            };
+            document.getElementById('page-title').innerText = titleMap[tabId][0];
+            document.getElementById('page-subtitle').innerText = titleMap[tabId][1];
+
+            if (tabId === 'home') {
+                renderChart();
+            }
+        }
+
+        // --- CHART JS INITIALIZATION ---
+        let revChart = null;
+        function renderChart() {
+            const ctx = document.getElementById('revenueChart').getContext('2d');
+            if (revChart) { revChart.destroy(); }
+            revChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun'],
+                    datasets: [{
+                        label: 'Pendapatan Bersih (Rp)',
+                        data: state.revenueData,
+                        borderColor: '#d97706', // amber-600
+                        backgroundColor: 'rgba(217, 119, 6, 0.1)',
+                        borderWidth: 3,
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { ticks: { callback: value => 'Rp ' + value.toLocaleString('id-ID') } }
+                    }
+                }
+            });
+        }
+
+        // --- HPP LOGIC ---
+        function addMaterialRow() {
+            state.hppMaterials.push({ name: "", qty: 1, cost: 0 });
+            saveToStorage();
+            renderHppMaterials();
+        }
+
+        function removeMaterialRow(index) {
+            state.hppMaterials.splice(index, 1);
+            saveToStorage();
+            renderHppMaterials();
+        }
+
+        function updateMaterialField(index, field, val) {
+            state.hppMaterials[index][field] = field === 'name' ? val : parseFloat(val) || 0;
+            saveToStorage();
+            calculateHPP();
+        }
+
+        function renderHppMaterials() {
+            const container = document.getElementById('materials-container');
+            container.innerHTML = state.hppMaterials.map((mat, i) => `
+                <div class="flex items-center gap-2 bg-stone-50 p-2 rounded-xl border border-stone-200">
+                    <input type="text" value="${mat.name}" oninput="updateMaterialField(${i}, 'name', this.value)" placeholder="Nama Bahan (contoh: Benang katun)" class="flex-1 bg-white px-3 py-1.5 rounded-lg border text-xs focus:ring-1 focus:ring-amber-500">
+                    <input type="number" value="${mat.qty}" oninput="updateMaterialField(${i}, 'qty', this.value)" placeholder="Qty" class="w-16 bg-white px-3 py-1.5 rounded-lg border text-xs focus:ring-1 focus:ring-amber-500 text-center">
+                    <input type="number" value="${mat.cost}" oninput="updateMaterialField(${i}, 'cost', this.value)" placeholder="Harga Satuan (Rp)" class="w-28 bg-white px-3 py-1.5 rounded-lg border text-xs focus:ring-1 focus:ring-amber-500 text-right">
+                    <button type="button" onclick="removeMaterialRow(${i})" class="p-1.5 text-red-500 hover:bg-red-50 rounded-lg">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function calculateHPP() {
+            const materialsTotal = state.hppMaterials.reduce((acc, curr) => acc + (curr.qty * curr.cost), 0);
+            const hours = parseFloat(document.getElementById('hpp-labor-hours').value) || 0;
+            const rate = parseFloat(document.getElementById('hpp-labor-rate').value) || 0;
+            const laborTotal = hours * rate;
+
+            const packaging = parseFloat(document.getElementById('hpp-packaging').value) || 0;
+            const otherOverhead = parseFloat(document.getElementById('hpp-other-overhead').value) || 0;
+            const overheadTotal = packaging + otherOverhead;
+
+            const grandHPP = materialsTotal + laborTotal + overheadTotal;
+
+            const marginPercent = parseFloat(document.getElementById('hpp-margin-percent').value) || 0;
+            const profitVal = Math.round(grandHPP * (marginPercent / 100));
+            const suggestedPrice = grandHPP + profitVal;
+
+            document.getElementById('summary-materials').innerText = 'Rp ' + materialsTotal.toLocaleString('id-ID');
+            document.getElementById('summary-labor').innerText = 'Rp ' + laborTotal.toLocaleString('id-ID');
+            document.getElementById('summary-overhead').innerText = 'Rp ' + overheadTotal.toLocaleString('id-ID');
+            document.getElementById('summary-hpp').innerText = 'Rp ' + grandHPP.toLocaleString('id-ID');
+            document.getElementById('summary-profit-val').innerText = 'Rp ' + profitVal.toLocaleString('id-ID');
+            document.getElementById('summary-suggested-price').innerText = 'Rp ' + suggestedPrice.toLocaleString('id-ID');
+        }
+
+        function saveHppRecipe() {
+            const name = document.getElementById('hpp-product-name').value || "Produk Rajut Tanpa Nama";
+
+            const materialsTotal = state.hppMaterials.reduce((acc, curr) => acc + (curr.qty * curr.cost), 0);
+            const hours = parseFloat(document.getElementById('hpp-labor-hours').value) || 0;
+            const rate = parseFloat(document.getElementById('hpp-labor-rate').value) || 0;
+            const packaging = parseFloat(document.getElementById('hpp-packaging').value) || 0;
+            const otherOverhead = parseFloat(document.getElementById('hpp-other-overhead').value) || 0;
+            const hpp = materialsTotal + (hours * rate) + packaging + otherOverhead;
+            const margin = parseFloat(document.getElementById('hpp-margin-percent').value) || 0;
+            const price = Math.round(hpp * (1 + (margin / 100)));
+
+            state.recipes.push({ id: Date.now(), name, hpp, margin, price });
+            saveToStorage();
+            renderSavedRecipes();
+
+            document.getElementById('hpp-product-name').value = "";
+            showToast(`Pola "${name}" berhasil disimpan ke katalog!`, "success");
+        }
+
+        function deleteRecipe(id) {
+            state.recipes = state.recipes.filter(r => r.id !== id);
+            saveToStorage();
+            renderSavedRecipes();
+            showToast("Pola berhasil dihapus dari katalog.", "success");
+        }
+
+        function renderSavedRecipes() {
+            const body = document.getElementById('saved-recipes-body');
+            body.innerHTML = state.recipes.map(recipe => `
+                <tr class="hover:bg-stone-50 transition border-b border-stone-100">
+                    <td class="py-3 px-4 font-semibold text-stone-800">${recipe.name}</td>
+                    <td class="py-3 px-4">Rp ${recipe.hpp.toLocaleString('id-ID')}</td>
+                    <td class="py-3 px-4">${recipe.margin}%</td>
+                    <td class="py-3 px-4 font-semibold text-emerald-600">Rp ${recipe.price.toLocaleString('id-ID')}</td>
+                    <td class="py-3 px-4 text-right">
+                        <button onclick="deleteRecipe(${recipe.id})" class="text-red-500 hover:text-red-700 font-semibold text-xs">Hapus</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // --- INVOICE LOGIC ---
+        function loadLogo(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    state.logoBase64 = e.target.result;
+                    saveToStorage();
+
+                    const previewCont = document.getElementById('logo-preview-container');
+                    previewCont.innerHTML = `<img src="${e.target.result}" class="w-full h-full object-cover rounded-xl" />`;
+
+                    const paperLogo = document.getElementById('invoice-preview-logo-wrapper');
+                    paperLogo.innerHTML = `<img src="${e.target.result}" class="w-full h-full object-cover" />`;
+
+                    showToast("Logo berhasil diunggah dan disimpan!", "success");
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function addInvoiceItemRow() {
+            state.invoiceItems.push({ name: "", qty: 1, price: 0 });
+            saveToStorage();
+            renderInvoiceItemsInputs();
+            updateInvoicePreview();
+        }
+
+        function removeInvoiceItemRow(index) {
+            state.invoiceItems.splice(index, 1);
+            saveToStorage();
+            renderInvoiceItemsInputs();
+            updateInvoicePreview();
+        }
+
+        function updateInvoiceItemField(index, field, val) {
+            state.invoiceItems[index][field] = field === 'name' ? val : parseFloat(val) || 0;
+            saveToStorage();
+            updateInvoicePreview();
+        }
+
+        function renderInvoiceItemsInputs() {
+            const container = document.getElementById('invoice-items-inputs-container');
+            container.innerHTML = state.invoiceItems.map((item, i) => `
+                <div class="flex items-center gap-2 bg-stone-50 p-2 rounded-xl border border-stone-200">
+                    <input type="text" value="${item.name}" oninput="updateInvoiceItemField(${i}, 'name', this.value)" placeholder="Nama Barang" class="flex-1 bg-white px-3 py-1.5 rounded-lg border text-xs focus:ring-1 focus:ring-amber-500">
+                    <input type="number" value="${item.qty}" oninput="updateInvoiceItemField(${i}, 'qty', this.value)" placeholder="Qty" class="w-14 bg-white px-3 py-1.5 rounded-lg border text-xs focus:ring-1 focus:ring-amber-500 text-center">
+                    <input type="number" value="${item.price}" oninput="updateInvoiceItemField(${i}, 'price', this.value)" placeholder="Harga" class="w-24 bg-white px-3 py-1.5 rounded-lg border text-xs focus:ring-1 focus:ring-amber-500 text-right">
+                    <button onclick="removeInvoiceItemRow(${i})" class="p-1 text-red-500 hover:bg-red-50 rounded-lg">
+                        <i data-lucide="trash" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function updateInvoicePreview() {
+            const shopName = document.getElementById('invoice-shop-name').value;
+            const contact = document.getElementById('invoice-shop-contact').value;
+            const clientName = document.getElementById('invoice-client-name').value || "Pelanggan Umum";
+            const clientAddr = document.getElementById('invoice-client-addr').value || "Alamat tidak dispesifikasikan";
+            const invNo = document.getElementById('invoice-no').value;
+            const rawDate = document.getElementById('invoice-date').value;
+            const dateStr = rawDate ? new Date(rawDate).toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' }) : "--";
+
+            const bank = document.getElementById('invoice-bank-info').value;
+            const note = document.getElementById('invoice-note').value;
+
+            // Update live state for shopSettings
+            state.shopSettings = {
+                name: shopName,
+                contact: contact,
+                bankInfo: bank,
+                note: note
+            };
+            saveToStorage();
+
+            document.getElementById('invoice-preview-shop').innerText = shopName;
+            document.getElementById('invoice-preview-contact').innerText = contact;
+            document.getElementById('invoice-preview-client-name').innerText = clientName;
+            document.getElementById('invoice-preview-client-addr').innerText = clientAddr;
+            document.getElementById('invoice-preview-no').innerText = invNo;
+            document.getElementById('invoice-preview-date').innerText = dateStr;
+            document.getElementById('invoice-preview-bank').innerText = bank;
+            document.getElementById('invoice-preview-note').innerText = note;
+
+            const tableBody = document.getElementById('invoice-preview-table-body');
+            let subtotal = 0;
+
+            tableBody.innerHTML = state.invoiceItems.map(item => {
+                const total = item.qty * item.price;
+                subtotal += total;
+                return `
+                    <tr class="border-b border-stone-100">
+                        <td class="py-3 px-4 font-semibold text-stone-900">${item.name || 'Barang Baru'}</td>
+                        <td class="py-3 px-4 text-center">${item.qty}</td>
+                        <td class="py-3 px-4 text-right">Rp ${item.price.toLocaleString('id-ID')}</td>
+                        <td class="py-3 px-4 text-right font-semibold">Rp ${total.toLocaleString('id-ID')}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            document.getElementById('invoice-preview-subtotal').innerText = 'Rp ' + subtotal.toLocaleString('id-ID');
+            document.getElementById('invoice-preview-grandtotal').innerText = 'Rp ' + subtotal.toLocaleString('id-ID');
+        }
+
+        // --- PO & INVENTORY LOGIC ---
+        function renderOrders() {
+            const body = document.getElementById('orders-table-body');
+            body.innerHTML = state.orders.map(o => {
+                let statusColor = "";
+                if (o.status === 'Antrean') statusColor = 'bg-stone-100 text-stone-700';
+                else if (o.status === 'Proses') statusColor = 'bg-amber-100 text-amber-700';
+                else if (o.status === 'Selesai') statusColor = 'bg-emerald-100 text-emerald-700';
+
+                return `
+                    <tr class="hover:bg-stone-50 transition border-b border-stone-100">
+                        <td class="py-3 px-2 font-bold">${o.client}</td>
+                        <td class="py-3 px-2 text-stone-600">${o.product}</td>
+                        <td class="py-3 px-2">
+                            <span class="px-2 py-0.5 rounded-full font-semibold text-[10px] ${statusColor}">${o.status}</span>
+                        </td>
+                        <td class="py-3 px-2 text-right">
+                            <button onclick="toggleOrderStatus(${o.id})" class="text-amber-600 hover:underline text-[10px] font-bold">Ubah Status</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            const activeCount = state.orders.filter(o => o.status !== 'Selesai').length;
+            document.getElementById('kpi-orders-count').innerText = `${activeCount} Pesanan`;
+        }
+
+        function toggleOrderStatus(id) {
+            const o = state.orders.find(ord => ord.id === id);
+            if (o.status === 'Antrean') o.status = 'Proses';
+            else if (o.status === 'Proses') o.status = 'Selesai';
+            else o.status = 'Antrean';
+            saveToStorage();
+            renderOrders();
+            showToast(`Status pesanan ${o.client} diperbarui ke "${o.status}".`, "success");
+        }
+
+        function openOrderModal() { document.getElementById('modal-order').classList.remove('hidden'); }
+        function closeOrderModal() { document.getElementById('modal-order').classList.add('hidden'); }
+
+        function submitOrder() {
+            const client = document.getElementById('modal-order-client').value;
+            const product = document.getElementById('modal-order-product').value;
+            const status = document.getElementById('modal-order-status').value;
+            if (client && product) {
+                state.orders.push({ id: Date.now(), client, product, status });
+                saveToStorage();
+                renderOrders();
+                closeOrderModal();
+                document.getElementById('modal-order-client').value = "";
+                document.getElementById('modal-order-product').value = "";
+                showToast("Pesanan PO baru berhasil didaftarkan!", "success");
+            }
+        }
+
+        function renderInventory() {
+            const body = document.getElementById('inventory-table-body');
+            let lowStockCount = 0;
+
+            body.innerHTML = state.inventory.map(inv => {
+                const isLow = inv.stock <= 5;
+                if (isLow) { lowStockCount++; }
+                return `
+                    <tr class="hover:bg-stone-50 transition border-b border-stone-100">
+                        <td class="py-3 px-2 font-semibold ${isLow ? 'text-red-600' : 'text-stone-800'}">${inv.name}</td>
+                        <td class="py-3 px-2 text-center font-bold">${inv.stock}</td>
+                        <td class="py-3 px-2 text-stone-500">${inv.unit}</td>
+                        <td class="py-3 px-2 text-right flex gap-1 justify-end">
+                            <button onclick="adjustStock(${inv.id}, 1)" class="bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold px-2 py-1 rounded">+</button>
+                            <button onclick="adjustStock(${inv.id}, -1)" class="bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold px-2.5 py-1 rounded">-</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            document.getElementById('kpi-low-stock').innerText = `${lowStockCount} Item`;
+            const lowStockEl = document.getElementById('kpi-low-stock');
+            if (lowStockCount > 0) {
+                lowStockEl.className = "text-2xl font-bold mt-1 text-red-600 animate-pulse";
+            } else {
+                lowStockEl.className = "text-2xl font-bold mt-1 text-stone-800";
+            }
+        }
+
+        function adjustStock(id, amount) {
+            const item = state.inventory.find(inv => inv.id === id);
+            item.stock = Math.max(0, item.stock + amount);
+            saveToStorage();
+            renderInventory();
+        }
+
+        function openInventoryModal() { document.getElementById('modal-inventory').classList.remove('hidden'); }
+        function closeInventoryModal() { document.getElementById('modal-inventory').classList.add('hidden'); }
+
+        function submitInventory() {
+            const name = document.getElementById('modal-inv-name').value;
+            const stock = parseInt(document.getElementById('modal-inv-stock').value) || 0;
+            const unit = document.getElementById('modal-inv-unit').value || "pcs";
+            if (name) {
+                state.inventory.push({ id: Date.now(), name, stock, unit });
+                saveToStorage();
+                renderInventory();
+                closeInventoryModal();
+                document.getElementById('modal-inv-name').value = "";
+                document.getElementById('modal-inv-stock').value = "";
+                document.getElementById('modal-inv-unit').value = "";
+                showToast(`Bahan baku "${name}" telah ditambahkan.`, "success");
+            }
+        }
+
+        // --- GLOBAL INITIAL RUN ON LOAD ---
+        window.onload = function () {
+            // 1. Load data from localStorage
+            loadFromStorage();
+
+            // 2. Hydrate Shop Settings Form
+            if (state.shopSettings) {
+                document.getElementById('invoice-shop-name').value = state.shopSettings.name || "";
+                document.getElementById('invoice-shop-contact').value = state.shopSettings.contact || "";
+                document.getElementById('invoice-bank-info').value = state.shopSettings.bankInfo || "";
+                document.getElementById('invoice-note').value = state.shopSettings.note || "";
+            }
+
+            // 3. Hydrate Shop Logo if exists
+            if (state.logoBase64) {
+                const previewCont = document.getElementById('logo-preview-container');
+                previewCont.innerHTML = `<img src="${state.logoBase64}" class="w-full h-full object-cover rounded-xl" />`;
+
+                const paperLogo = document.getElementById('invoice-preview-logo-wrapper');
+                paperLogo.innerHTML = `<img src="${state.logoBase64}" class="w-full h-full object-cover" />`;
+            }
+
+            // 4. Render UI Components
+            lucide.createIcons();
+            renderChart();
+            renderHppMaterials();
+            calculateHPP();
+            renderSavedRecipes();
+            renderInvoiceItemsInputs();
+            updateInvoicePreview();
+            renderOrders();
+            renderInventory();
+        };
+    </script>
+</body>
+
+</html>
